@@ -50,7 +50,7 @@ Zebra acts as FRR's internal route manager:
 2. When multiple protocols offer routes to the same destination, Zebra selects the best one using **administrative distance** (explained in the next section).
 3. Zebra is the only daemon that communicates with the kernel via Netlink to install the selected routes.
 
-<img src="pics/frr-arch.png" alt="FRR Architecture" width="650">
+<img src="pics/frr-arch.png" alt="FRR Architecture" width="500">
 
 
 ## Administrative Distance
