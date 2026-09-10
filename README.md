@@ -187,7 +187,7 @@ Notice that every OSPF-learned route (`O>*`) points to `10.10.10.2` (H2) as the 
 
 ### Verify Kernel Routes
 
-You can also inspect the Linux kernel's routing table directly. Exit `vtysh` (type `exit`) and run:
+You can also inspect the Linux kernel's forwarding table directly. Exit `vtysh` (type `exit`) and run:
 
 ```bash
 docker exec H1 ip route

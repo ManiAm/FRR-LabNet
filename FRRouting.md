@@ -20,11 +20,11 @@ Understanding FRR requires grasping a fundamental networking concept: the separa
 
 ### The Linux Kernel (Data Plane)
 
-The Linux kernel acts as the data plane. When a network packet arrives at an interface, the kernel consults its routing table to determine the correct outgoing interface and forwards the packet accordingly. The kernel handles packet forwarding at high speed, but it relies entirely on its routing table being accurate and up to date — it does not discover routes on its own.
+The Linux kernel acts as the data plane. When a network packet arrives at an interface, the kernel consults its forwarding table to determine the correct outgoing interface and forwards the packet accordingly. The kernel handles packet forwarding at high speed, but it relies entirely on its forwarding table being accurate and up to date — it does not discover routes on its own.
 
 ### FRRouting (Control Plane)
 
-FRR operates as the control plane. It runs routing protocols (such as OSPF, BGP, or IS-IS) to exchange topology information with neighboring routers. After computing the optimal paths to each destination, FRR programs those routes into the Linux kernel's routing table. FRR itself never touches the packets — it only instructs the kernel on how to forward them.
+FRR operates as the control plane. It runs routing protocols (such as OSPF, BGP, or IS-IS) to exchange topology information with neighboring routers. After computing the optimal paths to each destination, FRR programs those routes into the Linux kernel's forwarding table. FRR itself never touches the packets — it only instructs the kernel on how to forward them.
 
 
 ## Netlink and Zebra
@@ -37,7 +37,7 @@ FRR runs in **userspace** (ordinary application memory), while the Linux kernel 
 
 That mechanism is **Netlink** — a high-performance, bidirectional socket interface built into the Linux kernel for communication between userspace processes and kernel subsystems. Messages flow in both directions:
 
-- **FRR → Kernel:** Install, update, or delete routes in the kernel routing table.
+- **FRR → Kernel:** Install, update, or delete routes in the kernel forwarding table.
 - **Kernel → FRR:** Notify FRR of interface state changes, address additions/removals, and other network events.
 
 ### Zebra (The Route Manager)
@@ -73,23 +73,28 @@ Common default values in FRR:
 
 ## RIB and FIB
 
-The RIB and FIB are two routing tables that make the control plane / data plane separation concrete.
+The RIB and FIB are two distinct tables that make the control plane / data plane separation concrete:
+
+| Term    | Formal Name                 | Common Name          | Plane         |
+|---------|-----------------------------|----------------------|---------------|
+| **RIB** | Routing Information Base    | **routing table**    | Control plane |
+| **FIB** | Forwarding Information Base | **forwarding table** | Data plane    |
 
 <img src="pics/RIB-FIB.png" alt="FRR Architecture" width="700">
 
-### RIB (Routing Information Base)
+### RIB (Routing Information Base) — the Routing Table
 
-The RIB is the control plane's routing table, maintained by Zebra. It stores every route that any source has offered — OSPF-learned routes, BGP-learned routes, static routes, directly connected interfaces, and more. When multiple sources provide a route to the same destination, Zebra compares their administrative distance and selects the best one. The winning route is marked with `>` (selected) in the `show ip route` output and is installed into the FIB.
+The RIB is the control plane's **routing table**, maintained by Zebra. It stores every route that any source has offered — OSPF-learned routes, BGP-learned routes, static routes, directly connected interfaces, and more. When multiple sources provide a route to the same destination, Zebra compares their administrative distance and selects the best one. The winning route is marked with `>` (selected) in the `show ip route` output and is installed into the FIB.
 
-You can view the RIB with:
+You can view the RIB (routing table) with:
 
 ```bash
 frr# show ip route
 ```
 
-### FIB (Forwarding Information Base)
+### FIB (Forwarding Information Base) — the Forwarding Table
 
-The FIB is the data plane's routing table — the table the Linux kernel actually consults when a packet arrives and needs to be forwarded. It contains only the winning routes from the RIB: the entries that Zebra has installed into the kernel via Netlink.
+The FIB is the data plane's **forwarding table** — the table the Linux kernel actually consults when a packet arrives and needs to be forwarded. It contains only the winning routes from the RIB: the entries that Zebra has installed into the kernel via Netlink.
 
 Routes present in the FIB are marked with `*` (FIB route) in the `show ip route` output. You can also view the FIB directly through the kernel:
 
