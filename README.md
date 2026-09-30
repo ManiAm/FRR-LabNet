@@ -141,9 +141,9 @@ Reading the output:
 
 H1 sees only H2 as a neighbor because H1 is connected to `br1` only. H3 is on `br2`, so H1 has no direct OSPF adjacency with H3.
 
-### Examine the Routing Table
+### Examine the RIB (Routing Information Base)
 
-Still inside the H1 container:
+Still inside the H1 container, display zebra's RIB — the unified routing table containing all routes from every protocol. Routes marked with `>` are the selected best route, and `*` indicates the route is installed into the FIB (kernel forwarding table):
 
 ```
 frr-h1# show ip route
@@ -203,6 +203,17 @@ default via 10.10.10.1 dev eth0
 
 The entries marked `proto ospf` confirm that FRR's Zebra daemon programmed these routes into the Linux kernel via Netlink, exactly as described in [FRRouting.md](FRRouting.md).
 
+The RIB above shows 7 routes marked with `*`, meaning all 7 were installed into the FIB. Yet `ip route` only lists 5 entries. The two "missing" routes are the local address (`L>* 10.10.10.3/32`) and the loopback address (`C>* 1.1.1.1/32`). The kernel stores these in a separate **`local` routing table**, while `ip route` only shows the **`main` table** by default. You can view them with `ip route show table local`.
+
+| RIB route                          | Type                 | Appears in `ip route`? |
+| ---------------------------------- | -------------------- | ---------------------- |
+| `K>* 0.0.0.0/0` via 10.10.10.1     | Kernel default       | ✅ Yes — `default via 10.10.10.1` |
+| `C>* 1.1.1.1/32` on lo             | Connected (loopback) | ❌ No                             |
+| `O>* 2.2.2.2/32` via 10.10.10.2    | OSPF                 | ✅ Yes — `2.2.2.2 ... proto ospf` |
+| `O>* 3.3.3.3/32` via 10.10.10.2    | OSPF                 | ✅ Yes — `3.3.3.3 ... proto ospf` |
+| `C>* 10.10.10.0/24` on eth0        | Connected            | ✅ Yes — `10.10.10.0/24 ... proto kernel` |
+| `L>* 10.10.10.3/32` on eth0        | Local address        | ❌ No                                     |
+| `O>* 20.20.20.0/24` via 10.10.10.2 | OSPF                 | ✅ Yes — `20.20.20.0/24 ... proto ospf`   |
 
 ## Test End-to-End Connectivity
 
